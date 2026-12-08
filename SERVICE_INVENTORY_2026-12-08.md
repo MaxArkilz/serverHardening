@@ -40,7 +40,7 @@ The Docker container inventory shows two host-published web endpoints bound to l
 
 The user confirmed direct LAN SSH access. The recipe app and photo app are served through Cloudflare Tunnel at `[REDACTED: recipe app hostname]` and `[REDACTED: photo app hostname]`. The photo app also has the previously observed tailnet-only Tailscale proxy. The user confirmed they do not use local printing, network discovery, or file sharing.
 
-On December 8, the user removed the broad workstation TCP and UDP port ranges from the **runtime** firewall and allowed the observed Tailscale UDP port `[REDACTED: Tailscale UDP port]`. The runtime zone still allowed SSH, DHCPv6 client, and Samba client. The user reported the apps and SSH working. A fresh LAN SSH login and explicit test of the Tailscale-only photo route need confirmation. Permanent rules have not yet been changed, and a firewalld reload would restore the earlier saved rules. No claim has been made about access paths outside this host firewall.
+On December 8, the user removed the broad workstation TCP and UDP port ranges from the **runtime** firewall and allowed the observed Tailscale UDP port `[REDACTED: Tailscale UDP port]`. The runtime zone still allowed SSH, DHCPv6 client, and Samba client. The user reported the Cloudflare apps and SSH working after the change, and subsequently confirmed a new direct LAN SSH connection and the Tailscale-only photo route work. Permanent rules have not yet been changed, and a firewalld reload would restore the earlier saved rules. No claim has been made about access paths outside this host firewall.
 
 ## Current assessment and next checks
 1. Retain SELinux enforcing and auditd; these are positive baseline controls.
