@@ -30,9 +30,14 @@ Run commands on Fedora unless a step identifies another location. Substitute val
     - The home page and photo server ports are bound to loopback. The Tailscale status describes the photo proxy as tailnet only. See [firewall confirmation](SERVICE_INVENTORY_2026-12-08.md#firewall-confirmation).
   - Identify services intentionally accessed directly over the LAN. [✔COMPLETED]
     - Direct LAN SSH is required. The user does not use local printing, network discovery, or file sharing. Resippy and Immich use Cloudflare Tunnel, and Immich additionally uses a Tailscale proxy.
-  - Before removing broad allowances, confirm the current Tailscale UDP listener with `sudo ss -lunp` and retain its individual UDP port during the initial test. Tailscale direct connections may use a configurable or randomized client port; verify after changes rather than assuming it never changes. Review [Tailscale firewall guidance](https://tailscale.com/docs/integrations/firewalls) and [Docker firewall behavior](https://docs.docker.com/engine/network/packet-filtering-firewalls/).
-  - **Change.** With local console access, add any required named services first with `sudo firewall-cmd --zone=FedoraWorkstation --add-service='<required service>'`. For a custom port within a broad range, add a separate scoped rule if needed, or add the individual port immediately after removing the range from the console. Remove a broad range from the runtime zone with `sudo firewall-cmd --zone=FedoraWorkstation --remove-port='<range/protocol from list-ports>'`. Work one protocol at a time. Re-add the same range with `--add-port` if a required connection fails.
-  - From your own LAN device, verify the intended access policy using normal connections to the specific services you inventoried. Retest SSH, both apps, and any Tailscale workflows you use. Once satisfied, repeat the intended rule changes with `--permanent` and compare runtime and saved `--list-all` output. Confirm both still agree after a planned reload or reboot.
+  - Confirm the Tailscale UDP listener and retain its individual port in the runtime firewall. [✔COMPLETED]
+    - The observed listener is `[REDACTED: Tailscale UDP port]`. Client port settings can change, so recheck after configuration changes.
+  - Narrow the runtime workstation zone rules. [✔COMPLETED]
+    - Removed broad TCP and UDP ranges and added `[REDACTED: Tailscale UDP port]` to runtime rules. The named SSH service remains allowed. The permanent rules have not yet been updated.
+  - Verify the new runtime rules and make them persistent.
+    - User reports apps and SSH working. Confirm a fresh direct LAN SSH connection and test the Tailscale-only photo route from another tailnet device. Check whether connections are direct or relayed if performance matters.
+    - Compare runtime and permanent rules. After verifying required workflows, remove each broad port range and add the observed Tailscale UDP port in the permanent zone using `firewall-cmd --permanent`; then compare the two configurations.
+    - With local console recovery available, reload or reboot in a maintenance window and retest direct SSH, Cloudflare apps, and the Tailscale-only photo route.
 
 - Review router and network exposure.
   - Run `ip -br address` on Fedora to identify the wired interface and addresses to match in the router UI. On the router, look under settings labeled **Port Forwarding**, **IPv6 Firewall**, **UPnP**, **DMZ**, and **Remote Administration**. Compare configured rules and current mappings against the Fedora host.
