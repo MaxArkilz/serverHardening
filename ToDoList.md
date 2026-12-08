@@ -1,71 +1,77 @@
 # Server Hardening To-Do List
 
-Tasks live here so follow-up work stays in one place. Main lines are tasks; indented lines describe implementation. Mark a task `[✔COMPLETED]` only after it has been completed and checked. Keep sensitive values redacted using `[REDACTED: description]`.
+Use this file to track future work. Keep each task on its own main line with implementation instructions indented underneath. Append `[✔COMPLETED]` after finishing and checking a task. Record observations and evidence in the project log or dated notes and link them here when useful.
 
-- Gather and record the sanitized baseline details that are still missing.
-  - Confirm the current Fedora release support status and available updates.
-  - Re-run the active zone report and capture any missing or truncated output.
-  - Inspect DNF automatic update configuration and related service units; establish the actual update process.
-  - Confirm the service inventory and timer inventory remain current.
-  - Record only sanitized findings in the project log; do not include credentials, hostnames, addresses, or exact ports.
+Run commands on Fedora unless a step identifies another location. Substitute values shown in angle brackets before running commands. Commands that change the system are labeled **Change**. Keep raw output local and use `[REDACTED: description]` in saved evidence. For example, use `[REDACTED: recipe app port]`, `[REDACTED: SSH hostname]`, or `[REDACTED: tunnel token]`.
 
-- Investigate the broad workstation firewall port allowances.
-  - Find the source and purpose of the high TCP/UDP port ranges in firewalld and NetworkManager configuration.
-  - Identify whether Resippy, photo services, Docker, or other required software depends on them.
-  - Check Fedora and application documentation and preserve a local console recovery path.
-  - Propose a narrower rule only after the requirement is understood; document before/after state and verify required services still work.
+- Capture the initial host, service, timer, and firewall inventory. [✔COMPLETED]
+  - See [baseline observations](BASELINE_2026-12-08.md) and [corrected service and timer inventory](SERVICE_INVENTORY_2026-12-08.md).
 
-- Review router and network exposure without scanning public systems.
-  - Inspect router settings for IPv4 port forwarding, IPv6 inbound policy, UPnP mappings, remote administration, and firmware support.
-  - Confirm whether any direct inbound route to SSH or application services exists.
-  - Record conclusions with sensitive network values redacted.
+- Fill in the remaining baseline details.
+  - Run `cat /etc/fedora-release`, `uname -r`, `getenforce`, `sestatus`, and `df -h / /boot`. Compare the Fedora release with [Fedora's supported release schedule](https://docs.fedoraproject.org/en-US/releases/lifecycle/).
+  - Run `sudo ss -lntup`, `systemctl list-units --type=service --state=running --no-pager`, and `systemctl list-sockets --all --no-pager`. Map each relevant listener to its service and scope: loopback, LAN, VPN interface, or all interfaces.
+  - Run `sudo firewall-cmd --get-active-zones` and `sudo firewall-cmd --get-default-zone`. Record whether the current listeners and zone assignments match the original baseline. Get complete timer names with `systemctl list-unit-files --type=timer --no-pager`.
+  - Record whether SELinux is enforcing and auditd is active (`systemctl is-active auditd.service`). Link observations to the dated baseline and keep investigation and remediation tasks here.
 
-- Review all remote access paths.
-  - Confirm Cloudflare Access protects the SSH hostname and is limited to intended identities; check MFA and bypass rules.
-  - Confirm whether Tailscale is intentionally used as another access path and review its device/user authorization and sharing settings.
-  - Keep SSH authentication as a separate layer from tunnel access.
-  - Do not change access rules until a verified recovery path is available.
+- Narrow the broad workstation firewall allowances after identifying dependencies.
+  - Run `sudo firewall-cmd --zone=FedoraWorkstation --list-all`, `sudo firewall-cmd --permanent --zone=FedoraWorkstation --list-all`, and `sudo firewall-cmd --list-all-policies`. Check `/etc/firewalld/zones/` for overrides and `/usr/lib/firewalld/zones/FedoraWorkstation.xml` for the packaged definition. Use `rpm -qf /usr/lib/firewalld/zones/FedoraWorkstation.xml` to identify its owner. Leave packaged files under `/usr/lib` intact.
+  - Run `nmcli -f NAME,TYPE,DEVICE connection show --active`, then `nmcli -g connection.zone connection show '<wired profile>'`. A blank zone means the profile uses the default firewalld zone. Profiles can live under `/etc/NetworkManager/system-connections/` and may contain secrets.
+  - Compare the open ranges with `sudo ss -lntup`, `sudo docker ps --format 'table {{.Names}}\t{{.Ports}}'`, and the Tailscale checks below. List the direct LAN services that need inbound access. Keep Docker's bridge and forwarding rules in the assessment. [Firewalld reference](https://firewalld.org/documentation/man-pages/firewall-cmd.html) · [Docker firewall behavior](https://docs.docker.com/engine/network/packet-filtering-firewalls/)
+  - **Change.** With local console access, add any required named services first with `sudo firewall-cmd --zone=FedoraWorkstation --add-service='<required service>'`. For a custom port within a broad range, add a separate scoped rule if needed, or add the individual port immediately after removing the range from the console. Remove a broad range from the runtime zone with `sudo firewall-cmd --zone=FedoraWorkstation --remove-port='<range/protocol from list-ports>'`. Work one protocol at a time. Re-add the same range with `--add-port` if a required connection fails.
+  - From your own LAN device, verify the intended access policy using normal connections to the specific services you inventoried. Retest SSH, both apps, and any Tailscale workflows you use. Once satisfied, repeat the intended rule changes with `--permanent` and compare runtime and saved `--list-all` output. Confirm both still agree after a planned reload or reboot.
+
+- Review router and network exposure.
+  - Run `ip -br address` on Fedora to identify the wired interface and addresses to match in the router UI. On the router, look under settings labeled **Port Forwarding**, **IPv6 Firewall**, **UPnP**, **DMZ**, and **Remote Administration**. Compare configured rules and current mappings against the Fedora host.
+  - Document which direct inbound routes exist in IPv4 and IPv6. If you find a rule you no longer need, save its settings for recovery before removing it in the router UI. Check firmware and remote administration settings in the router's management menu.
+  - Use the router configuration and checks from your own local devices as evidence for the assignment. Redact addresses, hostnames, and port values.
+
+- Review Cloudflare and Tailscale access paths.
+  - Run `systemctl is-active cloudflared.service tailscaled.service` and `sudo journalctl -u cloudflared.service -b -n 40 --no-pager`. Review logs locally before saving excerpts.
+  - In Cloudflare Zero Trust, open **Networks → Tunnels** and inspect the tunnel's routes. Match the SSH route to its origin, then open **Access → Applications** and verify that the exact published SSH hostname is covered by an application. Check the allowed identities, session duration, identity provider MFA, and any Bypass policies. Review app routes separately. For a locally managed tunnel, check `/etc/cloudflared/config.yml` or `~/.cloudflared/config.yml`. Credential files and service definitions can contain secrets. [Cloudflare SSH setup](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-cloudflared-authentication/)
+  - Run `tailscale status`, `tailscale serve status`, and `tailscale funnel status`. In the Tailscale admin console, check **Machines** and **Access controls** for the server, permitted users/devices, sharing, and routes. Serve is for tailnet access and Funnel can publish publicly. Record which workflows require Tailscale and whether either feature is configured. [Tailscale CLI](https://tailscale.com/docs/reference/tailscale-cli)
+  - **Change.** Scope Access policies to intended users and devices. Check that a fresh approved session works before ending your current session. Keep only the routes required for normal administration and app use.
 
 - Harden SSH after validating recovery access.
-  - Confirm a working key-based login from a second client session and local console access.
-  - Assess password authentication, root login, TCP/agent/X11 forwarding, and GSSAPI settings against actual use, including Cloudflare SSH behavior.
-  - Validate changes with `sudo sshd -t`, inspect effective settings with `sudo sshd -T`, and test a new connection before ending the existing session.
-  - Record exact sensitive values only as `[REDACTED: ...]`.
+  - From your own client, check whether a suitable key already exists in `~/.ssh/`. If needed, create a separate key with `ssh-keygen -t ed25519 -f ~/.ssh/server-hardening_ed25519` and set a passphrase. Add only its public key to the administrator's `~/.ssh/authorized_keys` on Fedora, via the working session or local console. On Fedora, check ownership and permissions with `ls -ld ~/.ssh ~/.ssh/authorized_keys` as that account. If needed, set them with `chmod 700 ~/.ssh` and `chmod 600 ~/.ssh/authorized_keys`. Use `ssh -o IdentitiesOnly=yes -o PreferredAuthentications=publickey -i ~/.ssh/server-hardening_ed25519 '<existing SSH alias>'` to verify a fresh login using that key. The existing alias should preserve the configured tunnel proxy.
+  - Inspect `/etc/ssh/sshd_config` and `/etc/ssh/sshd_config.d/` for `Include`, `Match`, and existing authentication settings. Run `sudo sshd -T` and check `passwordauthentication`, `kbdinteractiveauthentication`, `pubkeyauthentication`, `permitrootlogin`, and forwarding settings. If a `Match` block applies, use `sudo sshd -T -C 'user=<user>,addr=<source address>,host=<source host>,laddr=<server address>,lport=<server port>'` for the relevant connection.
+  - **Change.** With the working key, an open session, and console recovery, add a local drop-in under `/etc/ssh/sshd_config.d/`. Set `PermitRootLogin no` and `PasswordAuthentication no` if direct root and password login are unnecessary. Keep `KbdInteractiveAuthentication no` for a key-only plan. Consider `AllowAgentForwarding no` and `X11Forwarding no` if unused. Assess TCP forwarding against your use of `ssh -L`, `ssh -R`, and `ssh -D` before restricting it.
+  - Run `sudo sshd -t` and verify the resulting settings with `sudo sshd -T` before `sudo systemctl reload sshd.service`. If an earlier setting takes precedence, fix the drop-in ordering based on the effective output. Retest key login and expected forwarding in a fresh session. Check `sudo journalctl -u sshd.service -b -n 30 --no-pager` locally. If needed, restore the previous config from the console or the open session and validate before reloading. [OpenSSH server settings](https://man.openbsd.org/sshd_config)
 
-- Review active services and disable only those proven unnecessary.
-  - For services such as Avahi, Passim, CUPS, Bluetooth, desktop components, and Samba-related support, establish whether local use or dependencies require them.
-  - Check listening sockets, firewalld exposure, and socket activation before making changes.
-  - Change one service at a time and verify host and application behavior.
+- Review active services and turn off those you can verify are unused.
+  - Start with Passim, Avahi, and CUPS from the listener inventory. For each candidate, run `systemctl show '<unit>' -p FragmentPath -p DropInPaths -p UnitFileState -p Triggers -p TriggeredBy` and `systemctl list-dependencies --reverse '<unit>'`. See `/etc/systemd/system/` for overrides and `/usr/lib/systemd/system/` for packaged units.
+  - For printing, check `lpstat -p -d` if installed and `cups.socket` and `cups.path` for activation. For discovery, check `/etc/avahi/avahi-daemon.conf` and `resolvectl status`. Review **LLMNR** and **MulticastDNS** per interface before changing resolver settings in `/etc/systemd/resolved.conf.d/` or NetworkManager profiles. Keep DNS resolution and any LAN discovery you use working. For Passim, check `journalctl -u passim.service -b --no-pager` and whether local firmware or network caching workflows use it.
+  - **Change.** Record which service and trigger units are enabled. Stop a verified unused service and any relevant activating units with `sudo systemctl stop '<unit>'`. Check listeners and run your usual workflows. Disable only the appropriate units for persistence with `sudo systemctl disable '<unit>'` after the temporary change succeeds.
 
-- Review host, firmware, and application updates.
-  - Determine the DNF update policy and whether updates are installed automatically or manually.
-  - Check the reported firmware update using the vendor-supported firmware workflow and confirm package provenance before applying it.
-  - Plan update and reboot cadence; verify application and container image updates separately from host updates.
+- Establish the host, firmware, and application update routine.
+  - Run `dnf check-upgrade`, `dnf advisory list --security --available`, and `dnf history list`. Check enabled repositories with `dnf repolist` and review `/etc/yum.repos.d/` locally. An available update may cause `dnf check-upgrade` to return status 100.
+  - Check `rpm -q dnf5-plugin-automatic`, `systemctl list-unit-files 'dnf*timer' --no-pager`, and `systemctl status dnf5-automatic.timer --no-pager`. If present, inspect `/etc/dnf/automatic.conf` and check `sudo journalctl -u dnf5-automatic.service -n 30 --no-pager`. Also check `sudo crontab -l` and `/etc/cron.d/` for independent jobs. The baseline DNF cache timer refreshes metadata.
+  - **Change.** Pick a regular manual patch window or configure the DNF5 automatic plugin. For manual patching, use `sudo dnf upgrade --refresh` in the maintenance window. If choosing automation, install `dnf5-plugin-automatic` if missing, set `apply_updates = True` under `[commands]` in `/etc/dnf/automatic.conf`, and enable `dnf5-automatic.timer` with `sudo systemctl enable --now dnf5-automatic.timer`. Confirm the service logs show successful installation and schedule any required reboot. [DNF5 automatic updates](https://dnf5.readthedocs.io/en/stable/dnf5_plugins/automatic.8.html)
+  - Run `fwupdmgr get-devices` and `fwupdmgr get-upgrades`. Verify the hardware model, firmware source, release notes, power, and reboot needs. **Change.** Run `sudo fwupdmgr update` during a suitable maintenance window only after reviewing the offered updates. Check `fwupdmgr get-history` afterwards.
+  - From the correct Compose project directory, run `sudo docker compose config --images` to inventory image tags. Compare against the app's release and upgrade instructions, and take appropriate backups before changes. For a compatible image update, use `sudo docker compose pull` and `sudo docker compose up -d`. For locally built services, use the project's build and deployment procedure. Verify app health and running versions afterwards.
 
 - Review container and application isolation.
-  - Identify which runtime and deployment definitions are used for each app.
-  - Inspect port bindings, container users, capabilities, mounts, secrets, restart policy, and resource limits without sharing secret-bearing output.
-  - Keep databases private and separate app access to data; avoid mounting the Docker socket into application containers.
-  - Check SELinux labeling and preserve enforcing mode.
+  - Check `systemctl show resippy.service -p FragmentPath -p DropInPaths -p User -p Group -p WorkingDirectory` and `systemd-analyze security resippy.service`. Use the reported paths to locate the service and source checkout. Review the service user, write access, and any additional hardening settings. Treat the score as a checklist for unit settings.
+  - Run `sudo docker compose ls`, `sudo docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}'`, and `sudo docker port '<container>'`. In each active project's directory, inspect its Compose file for `ports`, `networks`, `user`, `privileged`, `cap_add`, `volumes`, and `secrets`. Use `sudo docker compose config --services` for a service list. Full inspection or rendered configs may expose environment secrets.
+  - For one container at a time, run `sudo docker inspect --format 'User={{.Config.User}} Privileged={{.HostConfig.Privileged}} Caps={{json .HostConfig.CapAdd}} Restart={{.HostConfig.RestartPolicy.Name}}' '<container>'`. Inspect mounts locally with `sudo docker inspect --format '{{range .Mounts}}{{println .Type .Source .Destination .RW}}{{end}}' '<container>'`. Check for Docker socket access, broad host mounts, cross-app mounts, and avoidable write access. Some images use a root entrypoint and drop privileges later, so verify against the image documentation before changing `user`.
+  - Check PostgreSQL with `sudo -u postgres psql -X -c 'SHOW listen_addresses;' -c 'SHOW hba_file;'`. Review the reported `pg_hba.conf` locally and check that each application has a suitable database role. Verify the Docker database and cache services have no unintended host port mappings.
+  - Run `getenforce`, `ls -Zd '<app data directory>'`, and `sudo ausearch -m AVC -ts recent` if audit tools are installed. Review expected permissions and labels before changing mounts or access policy. After any **Change**, retest uploads, reads, and service restarts with SELinux enforcing.
 
 - Review recipe and photo application security.
-  - Test authorization and ownership checks with authorized test accounts, including cross-account recipe/photo access.
-  - Review SQL/ORM usage, output escaping, CSRF, session cookies, upload limits and validation, production/debug settings, and secret storage.
-  - If recipe URL import exists, assess SSRF defenses using local controlled fixtures only.
-  - Review photo sharing defaults, link expiration/revocation, thumbnail access, location metadata, and storage permissions.
+  - In the recipe app source checkout identified from `resippy.service`, use `git ls-files` to find routes, handlers, database code, templates, tests, and dependency manifests. Use `rg -n -i 'authoriz|permission|owner|csrf|session|upload|import' '<source folder>'` to locate candidate code for review. Read each handler with its authentication and data-access code. Review server-enforced ownership, parameterized queries, output escaping, cookie and CSRF settings, upload validation, and production error handling.
+  - On a local copy with synthetic data, use two test accounts to verify normal owner access and that a different account is denied private records and changes. Check that disallowed file types or sizes are rejected. If URL import exists, verify destination validation in code and in local regression tests without contacting external systems.
+  - In the photo app, inspect the user/admin settings, album visibility, share link expiration or revocation, and EXIF location settings. Use a disposable album to verify expected access to originals and thumbnails and inspect what metadata is included when sharing. Review the app's uploads and storage paths in its Compose mounts or deployment configuration.
+  - Record pass/fail, the tested version, and any change. Redact private usernames, album names, links, and sample content from evidence.
 
 - Verify backup recovery.
-  - Confirm what data is backed up, retention, destination, and whether the running apps can delete all backup copies.
-  - Restore a small sample into a temporary location and verify the data and required metadata.
-  - Record the process and result without exposing private photos or credentials.
+  - Identify backups for recipe data, photo originals, photo metadata and database, and deployment configuration. Check timers and cron jobs, the backup destination and retention, and who can modify or delete backups. For Immich, follow the installed version's [backup and restore instructions](https://docs.immich.app/administration/backup-and-restore/).
+  - Create an isolated restore workspace with `mktemp -d`. Restore a small known file there and compare it using `sha256sum '<original file>' '<restored file>'`. Restore a database sample using the app's prescribed restore method into a disposable local database or stack with its own volumes. Confirm the target before running restore commands, then verify representative records and metadata in the restored copy.
+  - Record the backup date, elapsed restore time, and recovered data types. Keep credentials and private photos out of evidence.
 
 - Capture evidence and maintain the project record.
-  - Save sanitized before/after outputs, configuration diffs, retest results, and concise AI transcript excerpts.
-  - Update `PROJECT_LOG.md` and the relevant dated baseline file when facts are verified.
-  - Replace the proposed hours with actual dated time entries; ensure the final total is 10–15 hours.
-  - Assemble one PDF containing the report, actual time log, and evidence.
+  - For each completed change, record the original setting, proposed change, before/after evidence, verification result, and remaining limitation. Use `diff -u '<redacted before>' '<redacted after>'` for saved config snippets. Review `git diff --cached` locally before committing evidence.
+  - Put future tasks here and dated observations in `PROJECT_LOG.md` or the relevant evidence notes. Mark completed main task lines with `[✔COMPLETED]`.
+  - Replace the proposed time budget with actual dated entries totaling 10–15 hours. Assemble one PDF with the report of at least two pages, the actual time log, and cited or redacted evidence.
 
 - Assess AI recommendations for the report.
-  - Record where advice matched the actual Fedora, firewalld, SSH, Cloudflare, Docker, or application configuration.
-  - Note incorrect assumptions, unsafe or overbroad recommendations, and checks performed before applying changes.
-  - Explain what this shows about using AI in security work.
+  - For a few decisions, save the AI suggestion, the host evidence or official source used to check it, and what you accepted, changed, or rejected.
+  - Compare the original assumption about remote entry points with the Cloudflare and Tailscale findings. Record how you distinguished metadata refreshes from update installation and how you checked firewall exposure rather than inferring it from listeners alone.
