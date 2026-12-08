@@ -40,7 +40,9 @@ Run commands on Fedora unless a step identifies another location. Substitute val
     - Firewalld reload succeeded and the post-reload zone retained the narrowed rules. The user reported apps, Tailscale, and SSH working after reload. [✔COMPLETED]
 
 - Review router and network exposure.
-  - Run `ip -br address` on Fedora to identify the wired interface and addresses to match in the router UI. On the router, look under settings labeled **Port Forwarding**, **IPv6 Firewall**, **UPnP**, **DMZ**, and **Remote Administration**. Compare configured rules and current mappings against the Fedora host.
+  - Identify the wired interface and its address types using `ip -br address`. [✔COMPLETED]
+    - The wired interface has a private IPv4 address and an IPv6 link-local address. The Tailscale interface has separate VPN addresses. Values are redacted in the inventory.
+  - In the router UI, inspect **Port Forwarding**, **IPv6 Firewall**, **UPnP**, **DMZ**, and **Remote Administration**. Compare configured rules and current mappings against the Fedora host.
   - Document which direct inbound routes exist in IPv4 and IPv6. If you find a rule you no longer need, save its settings for recovery before removing it in the router UI. Check firmware and remote administration settings in the router's management menu.
   - Use the router configuration and checks from your own local devices as evidence for the assignment. Redact addresses, hostnames, and port values.
 
