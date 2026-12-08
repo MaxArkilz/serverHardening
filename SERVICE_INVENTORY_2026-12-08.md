@@ -14,6 +14,13 @@ The corrected `systemctl list-units --type=service --state=running` reports 55 u
 
 A running service is not automatically a vulnerability. Mark each as required, conditionally required, or unused. Check socket activation and dependencies before disabling anything. Since this is a desktop-class Fedora install, some active services may support local interactive use.
 
+## Listener and socket recheck
+
+- The recheck matched all 34 network endpoint rows from the original `sudo ss -lntup` capture by transport, local address and port, and process name. The running-service count remained 55 and included active `auditd.service`.
+- Loopback listeners included the recipe app, Docker-published app endpoints, PostgreSQL, CUPS, the DNS stub, chronyd, and a Cloudflare Tunnel endpoint. Wildcard bindings included SSH, Passim, Avahi, and the resolver's discovery sockets. Tailscale had TCP listeners on its VPN interface and wildcard UDP sockets. Cloudflare Tunnel also had wildcard UDP sockets. Binding scope and firewall reachability are separate observations.
+- `systemctl list-sockets --all --no-pager` reported 79 entries, including local activation endpoints for Docker, CUPS, Avahi, and libvirt. `rpcbind.socket` listed wildcard IPv4 and IPv6 endpoints at `[REDACTED: RPC port]`, with no corresponding active endpoint in the `ss` capture. Its active state and any NFS dependencies remain unverified. [Systemd socket listing reference](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html#list-sockets%20%5BPATTERN%E2%80%A6%5D)
+- See [ToDoList.md](ToDoList.md) for remaining checks.
+
 ## Timers
 `systemctl list-timers --all --no-pager` showed seven timers: `unbound-anchor`, `systemd-tmpfiles`, `plocate-updatedb`, `dnf-makecache`, `logrotate`, `raid-check`, and `fstrim`. No `dnf5-automatic.timer` or equivalent update-install timer appears in this output. This is not conclusive proof that updates are never installed: inspect the associated services, DNF configuration, other schedulers, and manual update practice.
 

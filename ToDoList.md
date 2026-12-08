@@ -10,9 +10,11 @@ Run commands on Fedora unless a step identifies another location. Substitute val
 - Fill in the remaining baseline details.
   - Reconfirm the Fedora release, running kernel, SELinux status, and free space on `/` and `/boot`. Check the Fedora release support status. [✔COMPLETED]
     - [December 8 evidence](BASELINE_2026-12-08.md#confirmed) records Fedora 44, SELinux enforcing, and storage headroom.
-  - Run `sudo ss -lntup`, `systemctl list-units --type=service --state=running --no-pager`, and `systemctl list-sockets --all --no-pager`. Map each relevant listener to its service and scope: loopback, LAN, VPN interface, or all interfaces.
+  - Compare listeners and inventory running services and socket units. [✔COMPLETED]
+    - [Listener and socket evidence](SERVICE_INVENTORY_2026-12-08.md#listener-and-socket-recheck) records the comparison and socket activation findings.
   - Run `sudo firewall-cmd --get-active-zones` and `sudo firewall-cmd --get-default-zone`. Record whether the current listeners and zone assignments match the original baseline. Get complete timer names with `systemctl list-unit-files --type=timer --no-pager`.
-  - Record whether SELinux is enforcing and auditd is active (`systemctl is-active auditd.service`). Link observations to the dated baseline and keep investigation and remediation tasks here.
+  - Confirm SELinux is enforcing and auditd is active. [✔COMPLETED]
+    - The baseline confirms SELinux enforcing. The running service inventory shows `auditd.service` active.
 
 - Narrow the broad workstation firewall allowances after identifying dependencies.
   - Run `sudo firewall-cmd --zone=FedoraWorkstation --list-all`, `sudo firewall-cmd --permanent --zone=FedoraWorkstation --list-all`, and `sudo firewall-cmd --list-all-policies`. Check `/etc/firewalld/zones/` for overrides and `/usr/lib/firewalld/zones/FedoraWorkstation.xml` for the packaged definition. Use `rpm -qf /usr/lib/firewalld/zones/FedoraWorkstation.xml` to identify its owner. Leave packaged files under `/usr/lib` intact.
@@ -39,6 +41,7 @@ Run commands on Fedora unless a step identifies another location. Substitute val
   - Run `sudo sshd -t` and verify the resulting settings with `sudo sshd -T` before `sudo systemctl reload sshd.service`. If an earlier setting takes precedence, fix the drop-in ordering based on the effective output. Retest key login and expected forwarding in a fresh session. Check `sudo journalctl -u sshd.service -b -n 30 --no-pager` locally. If needed, restore the previous config from the console or the open session and validate before reloading. [OpenSSH server settings](https://man.openbsd.org/sshd_config)
 
 - Review active services and turn off those you can verify are unused.
+  - Investigate `rpcbind.socket` before changing it. Run `systemctl show rpcbind.socket rpcbind.service -p Id -p ActiveState -p SubState -p UnitFileState`, `systemctl list-dependencies --reverse rpcbind.socket`, `findmnt -t nfs,nfs4`, and `systemctl is-active nfs-server.service`. Review `/etc/fstab` and whether any NFS or RPC workflow is required. Compare the unit state with `sudo ss -lntup`.
   - Start with Passim, Avahi, and CUPS from the listener inventory. For each candidate, run `systemctl show '<unit>' -p FragmentPath -p DropInPaths -p UnitFileState -p Triggers -p TriggeredBy` and `systemctl list-dependencies --reverse '<unit>'`. See `/etc/systemd/system/` for overrides and `/usr/lib/systemd/system/` for packaged units.
   - For printing, check `lpstat -p -d` if installed and `cups.socket` and `cups.path` for activation. For discovery, check `/etc/avahi/avahi-daemon.conf` and `resolvectl status`. Review **LLMNR** and **MulticastDNS** per interface before changing resolver settings in `/etc/systemd/resolved.conf.d/` or NetworkManager profiles. Keep DNS resolution and any LAN discovery you use working. For Passim, check `journalctl -u passim.service -b --no-pager` and whether local firmware or network caching workflows use it.
   - **Change.** Record which service and trigger units are enabled. Stop a verified unused service and any relevant activating units with `sudo systemctl stop '<unit>'`. Check listeners and run your usual workflows. Disable only the appropriate units for persistence with `sudo systemctl disable '<unit>'` after the temporary change succeeds.
