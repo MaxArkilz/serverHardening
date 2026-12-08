@@ -8,7 +8,8 @@ Run commands on Fedora unless a step identifies another location. Substitute val
   - See [baseline observations](BASELINE_2026-12-08.md) and [corrected service and timer inventory](SERVICE_INVENTORY_2026-12-08.md).
 
 - Fill in the remaining baseline details.
-  - Run `cat /etc/fedora-release`, `uname -r`, `getenforce`, `sestatus`, and `df -h / /boot`. Compare the Fedora release with [Fedora's supported release schedule](https://docs.fedoraproject.org/en-US/releases/lifecycle/).
+  - Reconfirm the Fedora release, running kernel, SELinux status, and free space on `/` and `/boot`. Check the Fedora release support status. [✔COMPLETED]
+    - [December 8 evidence](BASELINE_2026-12-08.md#confirmed) records Fedora 44, SELinux enforcing, and storage headroom.
   - Run `sudo ss -lntup`, `systemctl list-units --type=service --state=running --no-pager`, and `systemctl list-sockets --all --no-pager`. Map each relevant listener to its service and scope: loopback, LAN, VPN interface, or all interfaces.
   - Run `sudo firewall-cmd --get-active-zones` and `sudo firewall-cmd --get-default-zone`. Record whether the current listeners and zone assignments match the original baseline. Get complete timer names with `systemctl list-unit-files --type=timer --no-pager`.
   - Record whether SELinux is enforcing and auditd is active (`systemctl is-active auditd.service`). Link observations to the dated baseline and keep investigation and remediation tasks here.
