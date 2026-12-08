@@ -36,8 +36,8 @@ Run commands on Fedora unless a step identifies another location. Substitute val
     - Removed broad TCP and UDP ranges and added `[REDACTED: Tailscale UDP port]` to runtime rules. The named SSH service remains allowed. The permanent rules have not yet been updated.
   - Verify the new runtime rules and make them persistent.
     - A new direct LAN SSH connection and the Tailscale-only photo route were confirmed working by the user. Cloudflare-hosted apps also worked after the runtime change. [✔COMPLETED]
-    - Compare runtime and permanent rules. After verifying required workflows, remove each broad port range and add the observed Tailscale UDP port in the permanent zone using `firewall-cmd --permanent`; then compare the two configurations.
-    - With local console recovery available, reload or reboot in a maintenance window and retest direct SSH, Cloudflare apps, and the Tailscale-only photo route.
+    - Remove the broad TCP and UDP ranges from the permanent zone, add `[REDACTED: Tailscale UDP port]`, and compare the saved and runtime allowances. [✔COMPLETED]
+    - Firewalld reload reported success. Verify the post-reload zone with `sudo firewall-cmd --zone=FedoraWorkstation --list-all` and retest a fresh direct LAN SSH session, Cloudflare apps, and the Tailscale-only photo route.
 
 - Review router and network exposure.
   - Run `ip -br address` on Fedora to identify the wired interface and addresses to match in the router UI. On the router, look under settings labeled **Port Forwarding**, **IPv6 Firewall**, **UPnP**, **DMZ**, and **Remote Administration**. Compare configured rules and current mappings against the Fedora host.
