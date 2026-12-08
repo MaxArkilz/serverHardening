@@ -17,7 +17,7 @@ Run commands on Fedora unless a step identifies another location. Substitute val
   - Confirm SELinux is enforcing and auditd is active. [✔COMPLETED]
     - The baseline confirms SELinux enforcing. The running service inventory shows `auditd.service` active.
 
-- Narrow the broad workstation firewall allowances after identifying dependencies.
+- Narrow the broad workstation firewall allowances after identifying dependencies. [✔COMPLETED]
   - Compare runtime and permanent workstation zone rules and inspect firewalld policies. [✔COMPLETED]
     - Runtime and permanent services and port allowances matched. Docker forwarding is active. See [firewall confirmation](SERVICE_INVENTORY_2026-12-08.md#firewall-confirmation).
   - Inspect the packaged FedoraWorkstation zone and identify its RPM owner. [✔COMPLETED]
@@ -33,11 +33,11 @@ Run commands on Fedora unless a step identifies another location. Substitute val
   - Confirm the Tailscale UDP listener and retain its individual port in the runtime firewall. [✔COMPLETED]
     - The observed listener is `[REDACTED: Tailscale UDP port]`. Client port settings can change, so recheck after configuration changes.
   - Narrow the runtime workstation zone rules. [✔COMPLETED]
-    - Removed broad TCP and UDP ranges and added `[REDACTED: Tailscale UDP port]` to runtime rules. The named SSH service remains allowed. The permanent rules have not yet been updated.
-  - Verify the new runtime rules and make them persistent.
+    - Removed broad TCP and UDP ranges and added `[REDACTED: Tailscale UDP port]` to runtime rules. The named SSH service remains allowed. The matching permanent rules were subsequently saved.
+  - Verify the new runtime rules and make them persistent. [✔COMPLETED]
     - A new direct LAN SSH connection and the Tailscale-only photo route were confirmed working by the user. Cloudflare-hosted apps also worked after the runtime change. [✔COMPLETED]
     - Remove the broad TCP and UDP ranges from the permanent zone, add `[REDACTED: Tailscale UDP port]`, and compare the saved and runtime allowances. [✔COMPLETED]
-    - Firewalld reload reported success. Verify the post-reload zone with `sudo firewall-cmd --zone=FedoraWorkstation --list-all` and retest a fresh direct LAN SSH session, Cloudflare apps, and the Tailscale-only photo route.
+    - Firewalld reload succeeded and the post-reload zone retained the narrowed rules. The user reported apps, Tailscale, and SSH working after reload. [✔COMPLETED]
 
 - Review router and network exposure.
   - Run `ip -br address` on Fedora to identify the wired interface and addresses to match in the router UI. On the router, look under settings labeled **Port Forwarding**, **IPv6 Firewall**, **UPnP**, **DMZ**, and **Remote Administration**. Compare configured rules and current mappings against the Fedora host.
