@@ -38,6 +38,8 @@ The packaged FedoraWorkstation zone shipped by the `firewalld` RPM contains the 
 
 The Docker container inventory shows two host-published web endpoints bound to loopback, `[REDACTED: home page port]` and `[REDACTED: photo server port]`. The photo database and cache report container ports without host publishing in this output. Tailscale lists the server and two other devices, and both Serve and Funnel status output describe the photo server proxy as `tailnet only`, targeting a loopback endpoint. Hostname, addresses, ports, and account identity are redacted. Review Tailscale ACLs and the current status before concluding which identities can reach the photo app. Docker port listings do not establish isolation from other containers or routing via alternate paths.
 
+The user confirmed direct LAN SSH access. The recipe app and photo app are served through Cloudflare Tunnel at `[REDACTED: recipe app hostname]` and `[REDACTED: photo app hostname]`. The photo app also has the previously observed tailnet-only Tailscale proxy. Local printing, discovery, and file-sharing requirements have not yet been confirmed.
+
 ## Current assessment and next checks
 1. Retain SELinux enforcing and auditd; these are positive baseline controls.
 2. Determine whether the broad firewall range is intentional (for example, a locally configured application or network-sharing setup) and whether it is needed on the physical interface. Identify the configuration source (firewalld zone files, NetworkManager zone assignment, and app docs) before modifying.
