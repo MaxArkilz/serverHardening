@@ -24,7 +24,12 @@ A running service is not automatically a vulnerability. Mark each as required, c
 ## Timers
 `systemctl list-timers --all --no-pager` showed seven timers: `unbound-anchor`, `systemd-tmpfiles`, `plocate-updatedb`, `dnf-makecache`, `logrotate`, `raid-check`, and `fstrim`. No `dnf5-automatic.timer` or equivalent update-install timer appears in this output. This is not conclusive proof that updates are never installed: inspect the associated services, DNF configuration, other schedulers, and manual update practice.
 
+
+The December 8 `systemctl list-unit-files --type=timer --no-pager` recheck listed 18 unit files. `dnf-makecache.timer` is enabled and `dnf5-makecache.timer` is an alias. The cache timer refreshes repository metadata. No DNF automatic installation timer appeared in this inventory. The `cloudflared-update.timer`, `fwupd-refresh.timer`, and `podman-auto-update.timer` entries were disabled. Updates may still be installed manually or through another scheduler. The update routine remains a separate task in [ToDoList.md](ToDoList.md).
+
 ## Firewall confirmation
+The December 8 recheck matched the original zone assignment. `FedoraWorkstation` is the default and is assigned to the wired interface `[REDACTED: wired interface]`. The `docker` zone is assigned to three Docker bridges `[REDACTED: Docker bridge interfaces]`.
+
 The permanent workstation zone confirms allowance of SSH, DHCPv6 client, Samba client, and broad TCP/UDP high-port ranges `[REDACTED: broad workstation firewall port ranges]`. Active-zone output previously showed the same workstation zone assigned to the physical network interface, and Docker zone assigned to container bridges. Investigate the source and intended purpose of the broad range before making a change. Do not remove it without understanding application and container requirements and confirming local console recovery.
 
 ## Current assessment and next checks

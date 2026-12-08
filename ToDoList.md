@@ -7,12 +7,13 @@ Run commands on Fedora unless a step identifies another location. Substitute val
 - Capture the initial host, service, timer, and firewall inventory. [✔COMPLETED]
   - See [baseline observations](BASELINE_2026-12-08.md) and [corrected service and timer inventory](SERVICE_INVENTORY_2026-12-08.md).
 
-- Fill in the remaining baseline details.
+- Fill in the remaining baseline details. [✔COMPLETED]
   - Reconfirm the Fedora release, running kernel, SELinux status, and free space on `/` and `/boot`. Check the Fedora release support status. [✔COMPLETED]
     - [December 8 evidence](BASELINE_2026-12-08.md#confirmed) records Fedora 44, SELinux enforcing, and storage headroom.
   - Compare listeners and inventory running services and socket units. [✔COMPLETED]
     - [Listener and socket evidence](SERVICE_INVENTORY_2026-12-08.md#listener-and-socket-recheck) records the comparison and socket activation findings.
-  - Run `sudo firewall-cmd --get-active-zones` and `sudo firewall-cmd --get-default-zone`. Record whether the current listeners and zone assignments match the original baseline. Get complete timer names with `systemctl list-unit-files --type=timer --no-pager`.
+  - Compare the active and default firewall zones with the original baseline and inventory installed timer unit files. [✔COMPLETED]
+    - See the [timer inventory](SERVICE_INVENTORY_2026-12-08.md#timers) and [firewall confirmation](SERVICE_INVENTORY_2026-12-08.md#firewall-confirmation).
   - Confirm SELinux is enforcing and auditd is active. [✔COMPLETED]
     - The baseline confirms SELinux enforcing. The running service inventory shows `auditd.service` active.
 
