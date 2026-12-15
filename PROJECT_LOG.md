@@ -54,6 +54,8 @@ Inspect locally: `/etc/ssh/sshd_config` and `sshd_config.d/`, `~/.ssh/authorized
 
 - 2026-12-14 — Completed the [Resippy source and dependency assessment](RESIPPY_SECURITY_ASSESSMENT_2026-12-14.md) at `a16bc582744c`. Both npm audit scopes identified two high-severity packages. Confirmed permission and revocation gaps by tracing the code. Existing CI passed. No live endpoint testing, app changes or time estimates were recorded. Remediation and production verification are tracked in [ToDoList.md](ToDoList.md).
 
+- 2026-12-14 — Student confirmed the dependency-fix revision was pulled and is running on the mini PC. Repository revision `e5715610717f` updates `ws` to 8.23.0 and React Router to 7.18.7. GitHub Actions passed install, tests, build, and formatting. The installed runtime package list and effective production settings were not provided, so configuration verification remains open.
+
 ## Proposed time budget (replace with actual dated log)
 | Date | Hours | Work |
 |---|---:|---|

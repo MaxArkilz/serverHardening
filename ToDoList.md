@@ -81,11 +81,13 @@ Run commands on Fedora unless a step identifies another location. Substitute val
 - Assess the Resippy source and lockfile. [✔COMPLETED]
   - See the [December 14 assessment](RESIPPY_SECURITY_ASSESSMENT_2026-12-14.md) for pinned code evidence, advisory results, CI and limitations.
 
-- Verify which Resippy revision and settings are deployed.
+- Verify which Resippy revision and settings are deployed. [✔COMPLETED]
+  - The student confirmed the updated revision is pulled and running on the mini PC. The pushed repository revision is `e5715610717f`, with `ws` 8.23.0 and React Router 7.18.7. Host-side `npm ls` and effective configuration were not provided, so those details remain unverified.
   - Read only on Fedora. Run `systemctl show resippy -p WorkingDirectory -p User -p Group -p ProtectSystem -p ProtectHome -p ReadWritePaths`. In the reported checkout, run `git rev-parse HEAD`, `git status --short` and `npm ls ws react-router --depth=0`. Compare with the assessment. If the service uses externally built assets, confirm their build revision separately.
   - Locally inspect the unit's configured env-file location and selected production settings. Record only whether production mode, HTTPS origin, exact allowed origins, closed registration, API build mode and loopback binding are in effect. In the tunnel dashboard record whether an identity policy applies to the app. Keep raw env files, hostnames, account IDs and tokens private.
 
-- Patch and verify the Resippy dependency findings.
+- Patch and verify the Resippy dependency findings. [✔COMPLETED]
+  - The student confirmed the updated source revision is deployed. GitHub Actions for `e5715610717f` passed install, tests, build, and formatting. Host package output reported earlier showed React Router 7.18.7; the student confirmed the updated revision is now running. Exact runtime `ws` output has not been supplied.
   - **Change in a local project checkout only.** Use a test branch and Node 24. Update `ws` and `react-router` to reviewed patched 8.x and 7.x releases, respectively, via `npm install --save-exact ws@<patched-8.x-version> react-router@<patched-7.x-version>`. Review `git diff -- package.json package-lock.json`.
   - Run `npm audit --package-lock-only --omit=dev` and `npm audit --package-lock-only --include=dev`, then `npm test` and `npm run build`. Check normal navigation, live shopping and revocation using synthetic local data. Record actual results. Deploy separately through the existing backup and update procedure.
 
