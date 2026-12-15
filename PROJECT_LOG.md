@@ -6,9 +6,9 @@ Cybersecurity final project: use AI as a partner to harden the student's own hom
 ## Environment (sanitized)
 - Host OS: Fedora Linux on a home mini PC.
 - Hosted services: a recipe application and a photo server.
-- Remote administration: SSH through a Cloudflare Tunnel.
+- Remote administration: direct LAN SSH and SSH through a Cloudflare Tunnel.
 - Sensitive detail policy: do not store hostnames, IP addresses, ports, usernames, access identities, app secrets, SSH keys, tunnel tokens, or admin credentials here. If a precise value becomes relevant, write a descriptive placeholder such as `[REDACTED: recipe app port]` or `[REDACTED: photo server admin password]`.
-- Specific Cloudflare Access policy status and whether application routes share the SSH tunnel are not yet confirmed.
+- Resippy and the photo server are served through Cloudflare Tunnel. The photo server also has a tailnet-only Tailscale proxy. Cloudflare Access policies and whether routes share one tunnel remain unverified.
 
 ## Proposed design direction
 - Keep inbound access narrow. SSH should use a Cloudflare Access application limited to intended identities, with MFA where available, plus SSH key authentication and no direct root login. A tunnel provides connectivity but does not itself establish who is authorized.
@@ -48,8 +48,9 @@ Inspect locally: `/etc/ssh/sshd_config` and `sshd_config.d/`, `~/.ssh/authorized
 
 ## Progress
 - Planning completed in chat: architecture, baseline checklist, vulnerability themes, and a 13-hour work budget.
-- No server inspection or configuration changes have been performed in the project yet.
-- Next milestone: gather a sanitized baseline inventory (Fedora version, listeners, active/permanent firewalld zones, SELinux status, app deployment method, tunnel route/policy shape, and backup status). Record only what is needed, replacing sensitive values with explicit `[REDACTED: ...]` labels.
+- Completed a sanitized Fedora baseline and narrowed broad workstation firewall port allowances, retaining LAN SSH and the observed Tailscale UDP listener. Runtime and persistent rules were checked after reload; user reported SSH, applications, and Tailscale working. See `SERVICE_INVENTORY_2026-12-08.md` for evidence.
+- The user reports subsequent Wi-Fi and Ethernet issues have been fixed. Exact fixes and current connection settings have not been supplied.
+- Next milestone: review router port forwarding, UPnP, IPv6 firewall, DMZ, remote administration, and firmware. Track all remaining tasks in `ToDoList.md`.
 
 ## Proposed time budget (replace with actual dated log)
 | Date | Hours | Work |
