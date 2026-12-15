@@ -52,6 +52,8 @@ Inspect locally: `/etc/ssh/sshd_config` and `sshd_config.d/`, `~/.ssh/authorized
 - The user reports subsequent Wi-Fi and Ethernet issues have been fixed. Exact fixes and current connection settings have not been supplied.
 - Next milestone: review router port forwarding, UPnP, IPv6 firewall, DMZ, remote administration, and firmware. Track all remaining tasks in `ToDoList.md`.
 
+- 2026-12-14 — Completed the [Resippy source and dependency assessment](RESIPPY_SECURITY_ASSESSMENT_2026-12-14.md) at `a16bc582744c`. Both npm audit scopes identified two high-severity packages. Confirmed permission and revocation gaps by tracing the code. Existing CI passed. No live endpoint testing, app changes or time estimates were recorded. Remediation and production verification are tracked in [ToDoList.md](ToDoList.md).
+
 ## Proposed time budget (replace with actual dated log)
 | Date | Hours | Work |
 |---|---:|---|

@@ -78,9 +78,27 @@ Run commands on Fedora unless a step identifies another location. Substitute val
   - Check PostgreSQL with `sudo -u postgres psql -X -c 'SHOW listen_addresses;' -c 'SHOW hba_file;'`. Review the reported `pg_hba.conf` locally and check that each application has a suitable database role. Verify the Docker database and cache services have no unintended host port mappings.
   - Run `getenforce`, `ls -Zd '<app data directory>'`, and `sudo ausearch -m AVC -ts recent` if audit tools are installed. Review expected permissions and labels before changing mounts or access policy. After any **Change**, retest uploads, reads, and service restarts with SELinux enforcing.
 
-- Review recipe and photo application security.
-  - In the recipe app source checkout identified from `resippy.service`, use `git ls-files` to find routes, handlers, database code, templates, tests, and dependency manifests. Use `rg -n -i 'authoriz|permission|owner|csrf|session|upload|import' '<source folder>'` to locate candidate code for review. Read each handler with its authentication and data-access code. Review server-enforced ownership, parameterized queries, output escaping, cookie and CSRF settings, upload validation, and production error handling.
-  - On a local copy with synthetic data, use two test accounts to verify normal owner access and that a different account is denied private records and changes. Check that disallowed file types or sizes are rejected. If URL import exists, verify destination validation in code and in local regression tests without contacting external systems.
+- Assess the Resippy source and lockfile. [✔COMPLETED]
+  - See the [December 14 assessment](RESIPPY_SECURITY_ASSESSMENT_2026-12-14.md) for pinned code evidence, advisory results, CI and limitations.
+
+- Verify which Resippy revision and settings are deployed.
+  - Read only on Fedora. Run `systemctl show resippy -p WorkingDirectory -p User -p Group -p ProtectSystem -p ProtectHome -p ReadWritePaths`. In the reported checkout, run `git rev-parse HEAD`, `git status --short` and `npm ls ws react-router --depth=0`. Compare with the assessment. If the service uses externally built assets, confirm their build revision separately.
+  - Locally inspect the unit's configured env-file location and selected production settings. Record only whether production mode, HTTPS origin, exact allowed origins, closed registration, API build mode and loopback binding are in effect. In the tunnel dashboard record whether an identity policy applies to the app. Keep raw env files, hostnames, account IDs and tokens private.
+
+- Patch and verify the Resippy dependency findings.
+  - **Change in a local project checkout only.** Use a test branch and Node 24. Update `ws` and `react-router` to reviewed patched 8.x and 7.x releases, respectively, via `npm install --save-exact ws@<patched-8.x-version> react-router@<patched-7.x-version>`. Review `git diff -- package.json package-lock.json`.
+  - Run `npm audit --package-lock-only --omit=dev` and `npm audit --package-lock-only --include=dev`, then `npm test` and `npm run build`. Check normal navigation, live shopping and revocation using synthetic local data. Record actual results. Deploy separately through the existing backup and update procedure.
+
+- Correct Resippy sharing and revocation boundaries.
+  - **Change in the app checkout.** In `server/store.ts` and `server/database.ts`, model pending household invitations and accepted membership. Verify pending and declined invites expose no store presets. Decide how existing memberships receive consent. Decide who may reshare recipes and limit returned household identifiers to the applicable audience.
+  - Record source grants or freeze previously shared groceries when access ends. Add tests in `tests/households.test.ts`, `tests/shoppingLayouts.test.ts` and `tests/server.test.ts` covering direct recipe sources, private plans using formerly shared recipes, and continuing access for legitimate list collaborators. Use synthetic records on the student's own computer. Run `npm test`.
+
+- Harden Resippy sign-in, storage and recovery.
+  - **Change in the app checkout.** Separate login validation from new-password policy in `server/validation.ts`; update registration, reset prompts and UI. Verify old accounts can authenticate and choose stronger passwords. Review edge rate limits plus the application buckets in `server/app.ts`. Verify independent client budgets with a local fixture. Add privacy-preserving security-event logs.
+  - Bound shopping retry storage in `server/store.ts`; preserve the documented retry behavior or version it. Measure representative snapshot size, SQLite size and retry retention using a disposable database. Add a production build guard in `src/config.ts` or build configuration so omitting the API URL cannot silently select demo mode.
+  - Rehearse recovery using a disposable copy of a synthetic database. Clear sessions in the recovered copy before serving it and reconcile later password and membership changes. Verify that previously revoked sessions stay invalid and that the recipe data survive. Add these checks to `docs/DEPLOYMENT.md` and the backup verification task.
+
+- Review photo application security.
   - In the photo app, inspect the user/admin settings, album visibility, share link expiration or revocation, and EXIF location settings. Use a disposable album to verify expected access to originals and thumbnails and inspect what metadata is included when sharing. Review the app's uploads and storage paths in its Compose mounts or deployment configuration.
   - Record pass/fail, the tested version, and any change. Redact private usernames, album names, links, and sample content from evidence.
 
