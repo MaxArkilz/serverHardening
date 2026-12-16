@@ -56,6 +56,8 @@ Inspect locally: `/etc/ssh/sshd_config` and `sshd_config.d/`, `~/.ssh/authorized
 
 - 2026-12-14 — Student confirmed the dependency-fix revision was pulled and is running on the mini PC. Repository revision `e5715610717f` updates `ws` to 8.23.0 and React Router to 7.18.7. GitHub Actions passed install, tests, build, and formatting. The installed runtime package list and effective production settings were not provided, so configuration verification remains open.
 
+- 2026-12-15 — Draft Resippy PR #10 implements five medium findings. Local verification passed 89 tests and the production build. Production rollout is pending. The operator estimates 5–6 hours so far. The [project report](Server_Hardening_Report.pdf) records the current evidence and time shortfall.
+
 ## Proposed time budget (replace with actual dated log)
 | Date | Hours | Work |
 |---|---:|---|
